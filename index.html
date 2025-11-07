@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mr. Alaa El-Naggar - Interactive Exam</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Roboto:wght@400;500;700&display=swap');
+
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #50e3c2;
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            --border-radius: 15px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Roboto', 'Cairo', sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: #333;
+            line-height: 1.6;
+            padding-bottom: 50px;
+            min-height: 100vh;
+        }
+
+        /* --- Splash Screen --- */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            color: #ffd700; /* Golden font */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            text-align: center;
+        }
+
+        #splash-screen h1 {
+            font-size: clamp(2rem, 8vw, 4.5rem);
+            text-shadow: 0 0 10px #ffd700;
+            margin: 0;
+        }
+
+        #countdown {
+            font-size: clamp(3rem, 10vw, 6rem);
+            margin-top: 20px;
+        }
+
+        /* --- Reload Blocker --- */
+        #reload-blocker {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            z-index: 300;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #reload-blocker img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 5px solid #ffd700;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        #reload-blocker .message-frame {
+            background: #000;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        #reload-blocker h2 {
+            color: #ff0000;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        /* --- Quiz Container --- */
+        #quiz-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            display: none; /* Hidden by default */
+        }
+
+        /* --- Header --- */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        header h1 {
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            font-weight: 700;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+            margin: 0;
+        }
+
+        header p {
+            font-size: clamp(1.2rem, 4vw, 1.5rem);
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        /* --- Timer --- */
+        #timer {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            background: #ff4d4d;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            border: 2px solid #fff;
+        }
+
+        /* --- Student Info --- */
+        #student-info {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        #student-info label {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        #student-name {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #student-name:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 8px rgba(74, 144, 226, 0.5);
+        }
+
+        /* --- Question Card --- */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            margin-bottom: 25px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .question-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: #000;
+        }
+
+        .question-number {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #fff;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-right: 10px;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        /* --- Answer Options (MCQ) --- */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option {
+            display: block;
+            background: #f4f7f6;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #eee;
+            cursor: pointer;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .option:hover {
+            background: #e9f1ff;
+            border-color: var(--primary-color);
+        }
+
+        .option input[type="radio"] {
+            margin-right: 12px;
+            transform: scale(1.2);
+            accent-color: var(--primary-color);
+        }
+
+        /* --- Answer Options (Text Input) --- */
+        .text-answer {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background: #fdfdfd;
+        }
+
+        .text-answer:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 8px rgba(74, 144, 226, 0.5);
+        }
+
+        .fill-in-blank {
+            display: inline-block;
+            width: 150px;
+            border: none;
+            border-bottom: 2px solid #aaa;
+            font-size: 1.1rem;
+            text-align: center;
+            margin: 0 5px;
+            padding: 5px 0;
+            background: transparent;
+        }
+
+        .fill-in-blank:focus {
+            outline: none;
+            border-bottom-color: var(--primary-color);
+        }
+
+        .dialog-line {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+        .dialog-line b {
+            color: var(--primary-color);
+        }
+
+        .word-list {
+            background: #e0f7fa;
+            border: 1px dashed #00796b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        /* --- Submit Button --- */
+        #submit-btn {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 30px;
+        }
+
+        #submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        /* --- Results --- */
+        #results-container {
+            display: none;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        #score-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        #feedback-message {
+            font-size: 1.8rem;
+            font-weight: 500;
+            margin-bottom: 30px;
+        }
+
+        #whatsapp-btn {
+            display: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+        }
+
+        #whatsapp-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(37, 211, 102, 0.3);
+        }
+
+        /* --- Feedback Styles --- */
+        .correct {
+            background: var(--correct-bg);
+            border-left-color: var(--correct-text);
+        }
+
+        .incorrect {
+            background: var(--incorrect-bg);
+            border-left-color: var(--incorrect-text);
+        }
+
+        .correct-answer-feedback {
+            margin-top: 15px;
+            padding: 10px;
+            background: #fff;
+            border: 2px solid var(--correct-border);
+            border-radius: 8px;
+            color: var(--correct-text);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 600px) {
+            body {
+                padding: 0;
+            }
+            #quiz-container {
+                margin: 0;
+                padding: 10px;
+                width: 100%;
+            }
+            #timer {
+                position: relative;
+                top: auto;
+                right: auto;
+                text-align: center;
+                margin: 15px auto;
+                width: 80%;
+            }
+            .question-card {
+                padding: 15px;
+            }
+            .question-text {
+                font-size: 1.1rem;
+            }
+            .option {
+                padding: 12px;
+            }
+            .fill-in-blank {
+                width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <h1>Mr. Alaa Al-Naggar Interactive Exams</h1>
+        <div id="countdown">5</div>
+    </div>
+
+    <div id="reload-blocker">
+        <img src="https://i.pinimg.com/736x/10/f8/3b/10f83b5db58414009fa4ed817bd3d99d.jpg" alt="Stop">
+        <div class="message-frame">
+            <h2>you Have Already Taken The Exam<br>لقد قمت بحل الامتحان بالفعل مسموح بمحاولة واحدة فقط</h2>
+        </div>
+    </div>
+
+    <div id="quiz-container">
+        
+        <header>
+            <h1>👉 Mr. Alaa El-Naggar مستر علاء النجار</h1>
+            <p>Interactive English Quiz</p>
+        </header>
+
+        <div id="timer">Time Left: 60:00</div>
+
+        <div id="student-info">
+            <label for="student-name">Please enter your full name to begin:</label>
+            <input type="text" id="student-name" placeholder="Your Name..." required>
+        </div>
+
+        <form id="quiz-form">
+            
+            <div class="question-card" id="card-q1">
+                <p class="question-text"><span class="question-number">1</span> Finish the following dialog:</p>
+                <p class="dialog-line" style="text-align: center; font-weight: bold; margin-bottom: 20px;">Ali and Mariam are talking about the importance of hard work.</p>
+                
+                <div class="dialog-line"><b>Ali:</b> Mariam, do you think hard work is important in life?</div>
+                <div class="dialog-line"><b>Mariam:</b> <input type="text" id="q1" class="fill-in-blank" placeholder="(1)">. It helps us build confidence.</div>
+                
+                <div class="dialog-line"><b>Ali:</b> <input type="text" id="q2" class="fill-in-blank" placeholder="(2)">?</div>
+                <div class="dialog-line"><b>Mariam:</b> Because hard work shows us our real strengths.</div>
+                
+                <div class="dialog-line"><b>Ali:</b> I see. It also helps with self-discovery.</div>
+                <div class="dialog-line"><b>Mariam:</b> <input type="text" id="q3" class="fill-in-blank" placeholder="(3)"></div>
+                
+                <div class="dialog-line"><b>Ali:</b> What else do you think we need with hard work?</div>
+                <div class="dialog-line"><b>Mariam:</b> <input type="text" id="q4" class="fill-in-blank" placeholder="(4)"></div>
+                
+                <div class="dialog-line"><b>Ali:</b> <input type="text" id="q5" class="fill-in-blank" placeholder="(5)">?</div>
+                <div class="dialog-line"><b>Mariam:</b> Yes, and that's why we should never give up.</div>
+            </div>
+
+            <div class="question-card" id="card-q6">
+                <p class="question-text"><span class="question-number">2</span> Read and complete the text with the words from the following list:</p>
+                <div class="word-list">
+                    background - growth - challenges - experiences - give up - overcome
+                </div>
+                <p style="font-size: 1.1rem; line-height: 2.5;">
+                    Our identity is shaped by many factors. Family, culture, and society influence the way we see ourselves, but our 
+                    <input type="text" id="q6" class="fill-in-blank" placeholder="(1)"> is only one part. 
+                    <input type="text" id="q7" class="fill-in-blank" placeholder="(2)"> we go through every day also guide us. When we face 
+                    <input type="text" id="q8" class="fill-in-blank" placeholder="(3)">, we learn to adapt and change. From these moments, real 
+                    <input type="text" id="q9" class="fill-in-blank" placeholder="(4)"> happens, and our character becomes stronger and more complete.
+                </p>
+            </div>
+
+            <div class="question-card" id="card-q10">
+                <p class="question-text"><span class="question-number">3</span> Choose the correct answer from a, b, c, or d:</p>
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">1</span> "........" means the qualities that make someone different from others.</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q10" value="a"> a) Confidence</label>
+                    <label class="option"><input type="radio" name="q10" value="b"> b) Identity</label>
+                    <label class="option"><input type="radio" name="q10" value="c"> c) Value</label>
+                    <label class="option"><input type="radio" name="q10" value="d"> d) Individuality</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q11">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">2</span> "........" is the process of developing or becoming bigger.</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q11" value="a"> a) Growth</label>
+                    <label class="option"><input type="radio" name="q11" value="b"> b) Identity</label>
+                    <label class="option"><input type="radio" name="q11" value="c"> c) Self-discovery</label>
+                    <label class="option"><input type="radio" name="q11" value="d"> d) Confidence</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q12">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">3</span> Belief in yourself and your abilities is called "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q12" value="a"> a) Identity</label>
+                    <label class="option"><input type="radio" name="q12" value="b"> b) Value</label>
+                    <label class="option"><input type="radio" name="q12" value="c"> c) Confidence</label>
+                    <label class="option"><input type="radio" name="q12" value="d"> d) Background</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q13">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">4</span> The word "unique" has a similar meaning to the word "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q13" value="a"> a) weakness</label>
+                    <label class="option"><input type="radio" name="q13" value="b"> b) special</label>
+                    <label class="option"><input type="radio" name="q13" value="c"> c) identity</label>
+                    <label class="option"><input type="radio" name="q13" value="d"> d) quality</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q14">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">5</span> The opposite of the word "confidence" is "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q14" value="a"> a) Reality</label>
+                    <label class="option"><input type="radio" name="q14" value="b"> b) Kindness</label>
+                    <label class="option"><input type="radio" name="q14" value="c"> c) Self-belief</label>
+                    <label class="option"><input type="radio" name="q14" value="d"> d) Insecurity</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q15">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">6</span> The suffix "-ity" turns the adjective "........" into a noun.</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q15" value="a"> a) Individual</label>
+                    <label class="option"><input type="radio" name="q15" value="b"> b) Famous</label>
+                    <label class="option"><input type="radio" name="q15" value="c"> c) Kind</label>
+                    <label class="option"><input type="radio" name="q15" value="d"> d) Unique</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q16">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">7</span> We use the suffix "-ence" to turn the adjective "........" into a noun.</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q16" value="a"> a) Real</label>
+                    <label class="option"><input type="radio" name="q16" value="b"> b) Able</label>
+                    <label class="option"><input type="radio" name="q16" value="c"> c) Hopeful</label>
+                    <label class="option"><input type="radio" name="q16" value="d"> d) Confident</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q17">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">8</span> The firefighter helped the family trapped in the fire. He gave them "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q17" value="a"> a) Support</label>
+                    <label class="option"><input type="radio" name="q17" value="b"> b) Growth</label>
+                    <label class="option"><input type="radio" name="q17" value="c"> c) Stress</label>
+                    <label class="option"><input type="radio" name="q17" value="d"> d) Competition</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q18">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">9</span> My friend Sameh comes from a rich family. This is his "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q18" value="a"> a) Discovery</label>
+                    <label class="option"><input type="radio" name="q18" value="b"> b) Strength</label>
+                    <label class="option"><input type="radio" name="q18" value="c"> c) Ability</label>
+                    <label class="option"><input type="radio" name="q18" value="d"> d) Background</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q19">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">10</span> Being good at solving problems is considered "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q19" value="a"> a) A weakness</label>
+                    <label class="option"><input type="radio" name="q19" value="b"> b) A strength</label>
+                    <label class="option"><input type="radio" name="q19" value="c"> c) Stress</label>
+                    <label class="option"><input type="radio" name="q19" value="d"> d) Competition</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q20">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">11</span> Huda felt very nervous before the exam. She was "........".</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q20" value="a"> a) Relaxed</label>
+                    <label class="option"><input type="radio" name="q20" value="b"> b) Confident</label>
+                    <label class="option"><input type="radio" name="q20" value="c"> c) Stressed</label>
+                    <label class="option"><input type="radio" name="q20" value="d"> d) Calm</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q21">
+                <p class="question-text" style="font-size: 1.1rem;"><span class="question-number" style="background: #555;">12</span> We should "........" our time and never waste it.</p>
+                <div class="options">
+                    <label class="option"><input type="radio" name="q21" value="a"> a) Believe</label>
+                    <label class="option"><input type="radio" name="q21" value="b"> b) Stress</label>
+                    <label class="option"><input type="radio" name="q21" value="c"> c) Challenge</label>
+                    <label class="option"><input type="radio" name="q21" value="d"> d) Value</label>
+                </div>
+            </div>
+
+            <div class="question-card" id="card-q22">
+                <p class="question-text"><span class="question-number">4</span> Complete the sentences with the correct form of the word(s) in brackets:</p>
+                
+                <div class="dialog-line">(1) Have you <input type="text" id="q22" class="fill-in-blank" placeholder="(never)"> been to Aswan?</div>
+                <div class="dialog-line">(2) She <input type="text" id="q23" class="fill-in-blank" placeholder="(study)"> English since she was a child.</div>
+                <div class="dialog-line">(3) <input type="text" id="q24" class="fill-in-blank" placeholder="(Has)"> your friends called you today?</div>
+                <div class="dialog-line">(4) Has the cake <input type="text" id="q25" class="fill-in-blank" placeholder="(eat)">?</div>
+                <div class="dialog-line">(5) My letter <input type="text" id="q26" class="fill-in-blank" placeholder="(send)"> to the wrong address.</div>
+            </div>
+
+            <div class="question-card" id="card-q27">
+                <p class="question-text"><span class="question-number">5</span> Rewrite using the words between brackets:</p>
+                
+                <p class="dialog-line">(1) Mona writes three stories. (just)</p>
+                <input type="text" id="q27" class="text-answer" placeholder="Your answer...">
+                
+                <p class="dialog-line" style="margin-top: 20px;">(2) Have the students finished their homework? (been)</p>
+                <input type="text" id="q28" class="text-answer" placeholder="Your answer...">
+
+                <p class="dialog-line" style="margin-top: 20px;">(3) I didn't visit London before. (never)</p>
+                <input type="text" id="q29" class="text-answer" placeholder="Your answer...">
+
+                <p class="dialog-line" style="margin-top: 20px;">(4) They haven't opened the new library yet. (The new library)</p>
+                <input type="text" id="q30" class="text-answer" placeholder="Your answer...">
+            </div>
+
+            <button type="submit" id="submit-btn">Finish Exam</button>
+        </form>
+
+        <div id="results-container">
+            <h2 id="score-display"></h2>
+            <p id="feedback-message"></p>
+            <a id="whatsapp-btn" href="#" target="_blank">
+                📩 Send Your Result via WhatsApp
+            </a>
+        </div>
+
+    </div> <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Anti-Reload/Cheat Check ---
+            if (localStorage.getItem('quizTaken-mr-alaa')) {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('quiz-container').style.display = 'none';
+                document.getElementById('reload-blocker').style.display = 'flex';
+                return; // Stop all other script execution
+            }
+
+            // --- Splash Screen Logic ---
+            const splashScreen = document.getElementById('splash-screen');
+            const countdownEl = document.getElementById('countdown');
+            const quizContainer = document.getElementById('quiz-container');
+            let countdown = 5;
+
+            const countdownInterval = setInterval(() => {
+                countdown--;
+                countdownEl.textContent = countdown;
+                if (countdown <= 0) {
+                    clearInterval(countdownInterval);
+                    splashScreen.style.transition = 'opacity 0.5s ease-out';
+                    splashScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        splashScreen.style.display = 'none';
+                        quizContainer.style.display = 'block';
+                        startTimer();
+                    }, 500);
+                }
+            }, 1000);
+
+            // --- Timer Logic ---
+            const timerEl = document.getElementById('timer');
+            let timeLeft = 60 * 60; // 60 minutes
+            let timerInterval;
+
+            function startTimer() {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    let minutes = Math.floor(timeLeft / 60);
+                    let seconds = timeLeft % 60;
+                    
+                    timerEl.textContent = `Time Left: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        timerEl.textContent = "Time's up!";
+                        timerEl.style.background = "#dc3545";
+                        submitQuiz();
+                    } else if (timeLeft < 300) { // 5 minutes left
+                        timerEl.style.background = "#ffc107"; // Yellow warning
+                    }
+                }, 1000);
+            }
+
+            // --- Correct Answers Database ---
+            // Note: Multiple correct answers are in arrays.
+            // Dialog answers are flexible.
+            const correctAnswers = {
+                q1: ["yes I do", "yes", "of course", "I do"],
+                q2: ["why", "why do you think so", "why do you say that"],
+                q3: ["I agree", "that's true", "true"],
+                q4: ["patience", "perseverance", "we also need patience" , "co-operation"],
+                q5: ["do you mean we shouldn't give up", "should we not give up", "do you mean not to give up"],
+                q6: "background",
+                q7: "experiences",
+                q8: "challenges",
+                q9: "growth",
+                q10: "d",
+                q11: "a",
+                q12: "c",
+                q13: "b",
+                q14: "d",
+                q15: "a",
+                q16: "d",
+                q17: "a",
+                q18: "d",
+                q19: "b",
+                q20: "c",
+                q21: "d",
+                q22: ["never", "ever"], // Both are contextually plausible
+                q23: ["has studied", "has been studying"],
+                q24: "have",
+                q25: "been eaten",
+                q26: ["was sent", "has been sent"],
+                q27: "Mona has just written three stories",
+                q28: "Has the homework been finished by the students",
+                q29: "I have never visited london before",
+                q30: "The new library hasn't been opened yet"
+            };
+
+            const totalQuestions = 30;
+
+            // --- Form Submission ---
+            const quizForm = document.getElementById('quiz-form');
+            const studentNameInput = document.getElementById('student-name');
+            const resultsContainer = document.getElementById('results-container');
+            const scoreDisplay = document.getElementById('score-display');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const whatsappBtn = document.getElementById('whatsapp-btn');
+
+            quizForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                submitQuiz();
+            });
+
+            function submitQuiz() {
+                const studentName = studentNameInput.value.trim();
+                if (studentName === "") {
+                    alert("Please enter your name before finishing the exam.");
+                    studentNameInput.focus();
+                    return;
+                }
+
+                // Lock the exam
+                localStorage.setItem('quizTaken-mr-alaa', 'true');
+                clearInterval(timerInterval);
+                document.getElementById('submit-btn').style.display = 'none';
+                timerEl.style.display = 'none';
+
+                let score = 0;
+                let wrongAnswersReport = [];
+                const formData = new FormData(quizForm);
+
+                // Helper to normalize text answers
+                const normalize = (str) => {
+                    if (typeof str !== 'string') return "";
+                    return str.toLowerCase().trim().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+                };
+
+                // Loop through all questions (q1 to q30)
+                for (let i = 1; i <= totalQuestions; i++) {
+                    const qKey = `q${i}`;
+                    const card = document.getElementById(`card-q${i}`) || document.getElementById(`card-q${i - (i-10)}`) || document.getElementById(`card-q${i - (i-22)}`) || document.getElementById(`card-q${i - (i-27)}`); // Find the parent card
+                    
+                    // Get user answer
+                    let userAnswer = (i >= 10 && i <= 21) ? formData.get(qKey) : document.getElementById(qKey).value;
+                    if (userAnswer === null) userAnswer = ""; // Handle unanswered MCQ
+
+                    const normalizedUserAnswer = normalize(userAnswer);
+                    const correctAnswer = correctAnswers[qKey];
+                    let isCorrect = false;
+
+                    // Check correctness
+                    if (Array.isArray(correctAnswer)) {
+                        isCorrect = correctAnswer.map(normalize).includes(normalizedUserAnswer);
+                    } else {
+                        isCorrect = normalize(correctAnswer) === normalizedUserAnswer;
+                    }
+
+                    // Apply feedback
+                    const questionElement = document.getElementById(qKey);
+                    const parentCard = questionElement.closest('.question-card');
+
+                    if (isCorrect) {
+                        score++;
+                        parentCard.classList.add('correct');
+                    } else {
+                        parentCard.classList.add('incorrect');
+                        const correctAnswerText = Array.isArray(correctAnswer) ? correctAnswer.join(' / ') : correctAnswer;
+                        
+                        // Add feedback element
+                        const feedbackEl = document.createElement('div');
+                        feedbackEl.className = 'correct-answer-feedback';
+                        feedbackEl.innerHTML = `<strong>Correct Answer:</strong> ${correctAnswerText}`;
+                        parentCard.appendChild(feedbackEl);
+
+                        // Add to report
+                        let questionPromptEl = parentCard.querySelector('.question-text');
+                        let questionPrompt = questionPromptEl ? questionPromptEl.innerText.substring(0, 50) + '...' : `Question ${i}`;
+                        if (i <= 5) questionPrompt = `Dialog (Part ${i})`;
+                        if (i >= 6 && i <= 9) questionPrompt = `Fill-in-the-blank (Part ${i-5})`;
+                        if (i >= 22 && i <= 26) questionPrompt = `Correct the word (Part ${i-21})`;
+                        if (i >= 27) questionPrompt = `Rewrite (Part ${i-26})`;
+                        
+                        wrongAnswersReport.push(`Q: ${questionPrompt}\nYour Answer: ${userAnswer}\nCorrect: ${correctAnswerText}\n----------------`);
+                    }
+
+                    // Disable inputs after submission
+                    if (i >= 10 && i <= 21) {
+                        parentCard.querySelectorAll(`input[name="${qKey}"]`).forEach(radio => radio.disabled = true);
+                    } else {
+                        questionElement.disabled = true;
+                    }
+                }
+
+                // --- Display Results ---
+                resultsContainer.style.display = 'block';
+                const percentage = (score / totalQuestions) * 100;
+
+                scoreDisplay.textContent = `Your Score: ${score} out of ${totalQuestions}`;
+
+                if (percentage === 100) {
+                    feedbackMessage.textContent = '🌟 Excellent! Perfect Score!';
+                } else if (percentage >= 75) {
+                    feedbackMessage.textContent = '👍 Good job!';
+                } else if (percentage >= 50) {
+                    feedbackMessage.textContent = '💪 Keep practicing!';
+                } else {
+                    feedbackMessage.textContent = 'Don\'t give up! Review your answers and try again.';
+                }
+
+                // --- Setup WhatsApp Button ---
+                const reportString = wrongAnswersReport.length > 0 ? wrongAnswersReport.join('\n\n') : "No wrong answers!";
+                const message = `Hello, I’m ${studentName}.\nMy score is ${score}/${totalQuestions}.\n\nDetailed Report:\n${reportString}`;
+                const whatsappURL = `https://wa.me/201500073600?text=${encodeURIComponent(message)}`;
+                
+                whatsappBtn.href = whatsappURL;
+                whatsappBtn.style.display = 'inline-block';
+
+                // Scroll to results
+                resultsContainer.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+    </script>
+
+</body>
+</html>
